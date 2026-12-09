@@ -8,9 +8,9 @@ Grafana's file provider reads dashboards/; it never sees src/ or this script.
 - Hosts is grafana.com 1860 (Node Exporter Full), from src/.
 - Proxmox and Prometheus are the dashboards first built in the Grafana UI,
   exported to src/ on 2026-10-27, with their bugs fixed below.
-- Household spending and House and Mortgage are copied into src/ from
-  mint-assign-category (observability/grafana/household-dashboards/), where they
-  are developed against a local Grafana. They read the Mint SQL Server datasource.
+- Household spending and House and Mortgage live only in src/ (edit them there).
+  They read the Mint SQL Server datasource. mint-assign-category's local Grafana
+  mounts dashboards/Household from a checkout of this branch for testing.
 """
 import json
 import pathlib
