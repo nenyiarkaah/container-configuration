@@ -1,0 +1,18 @@
+apiVersion: 1
+
+# Mint's SQL Server on Rosalind, for the Household dashboards. The login is not in this repo:
+# server-scripts writes its username and password to /etc/grafana/mint-db-user and
+# /etc/grafana/mint-db-password from the 1Password item mint_grafana_client (--tags grafana).
+datasources:
+  - name: Mint SQL Server
+    uid: mint-sql-server
+    type: mssql
+    access: proxy
+    url: rosalind.lab:1433
+    user: $__file{/etc/grafana/mint-db-user}
+    editable: false
+    jsonData:
+      database: mint
+      encrypt: "false"
+    secureJsonData:
+      password: $__file{/etc/grafana/mint-db-password}

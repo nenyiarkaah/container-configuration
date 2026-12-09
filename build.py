@@ -8,6 +8,9 @@ Grafana's file provider reads dashboards/; it never sees src/ or this script.
 - Hosts is grafana.com 1860 (Node Exporter Full), from src/.
 - Proxmox and Prometheus are the dashboards first built in the Grafana UI,
   exported to src/ on 2026-10-27, with their bugs fixed below.
+- Household spending and House and Mortgage are copied into src/ from
+  mint-assign-category (observability/grafana/household-dashboards/), where they
+  are developed against a local Grafana. They read the Mint SQL Server datasource.
 """
 import json
 import pathlib
@@ -388,6 +391,22 @@ def prometheus():
     return d
 
 
+def from_mint(name):
+    d = json.loads((ROOT / "src" / name).read_text())
+    d["editable"] = False
+    d.pop("version", None)
+    d.pop("id", None)
+    return d
+
+
+def household():
+    return from_mint("household-spending.json")
+
+
+def house_and_mortgage():
+    return from_mint("house-and-mortgage.json")
+
+
 BUILD = {
     "Overview/homelab-overview.json": overview,
     "Containers/containers.json": containers,
@@ -395,6 +414,8 @@ BUILD = {
     "Infrastructure/proxmox.json": proxmox,
     "Infrastructure/rosalind.json": rosalind,
     "Meta/prometheus.json": prometheus,
+    "Household/household-spending.json": household,
+    "Household/house-and-mortgage.json": house_and_mortgage,
 }
 
 if __name__ == "__main__":

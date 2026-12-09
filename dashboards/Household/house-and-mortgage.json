@@ -1,0 +1,163 @@
+{
+  "uid": "house-and-mortgage",
+  "title": "House and Mortgage",
+  "tags": [
+    "mint",
+    "household"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1y/y",
+    "to": "now/y"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "links": [
+    {
+      "title": "Household spending",
+      "type": "link",
+      "url": "/d/household-spending/household-spending",
+      "icon": "dashboard"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "moved_out",
+        "type": "custom",
+        "hide": 2,
+        "query": "House,Mortgage",
+        "multi": true,
+        "includeAll": false,
+        "current": {
+          "selected": true,
+          "text": [
+            "House",
+            "Mortgage"
+          ],
+          "value": [
+            "House",
+            "Mortgage"
+          ]
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "House",
+            "value": "House"
+          },
+          {
+            "selected": true,
+            "text": "Mortgage",
+            "value": "Mortgage"
+          }
+        ],
+        "description": "The categories this dashboard covers; Household spending leaves them out."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "House and Mortgage spending by month, since January last year",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "mint-sql-server"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "mint-sql-server"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select CAST(DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as datetime) as time,\n       v.Category,\n       SUM(v.Outgoings) as Spending\nfrom dbo.recent_daily_expenditure_by_sub_category v\nwhere ISNULL(v.Category, '') in ($moved_out)\ngroup by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1), v.Category\norder by time"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyGBP",
+          "decimals": 0,
+          "displayName": "${__field.labels.Category}",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barAlignment": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "By subcategory: this year against last year",
+      "description": "This year runs to the latest day with imported transactions; last year is shown to the same date and in full.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "mint-sql-server"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "mint-sql-server"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0)\nselect v.Category,\n       v.SubCategory,\n       ISNULL(SUM(case when YEAR(v.TransactionDate) = YEAR(a.Anchor) then v.Outgoings end), 0)     as [This year so far],\n       ISNULL(SUM(case when YEAR(v.TransactionDate) = YEAR(a.Anchor) - 1\n                        and v.TransactionDate <= DATEADD(year, -1, a.Anchor) then v.Outgoings end), 0) as [Last year to the same date],\n       ISNULL(SUM(case when YEAR(v.TransactionDate) = YEAR(a.Anchor) - 1 then v.Outgoings end), 0) as [Last year in full],\n       ISNULL(MAX(case when YEAR(v.TransactionDate) = YEAR(a.Anchor) then v.Outgoings end), 0)     as [Largest single day this year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join a\nwhere ISNULL(v.Category, '') in ($moved_out)\ngroup by v.Category, v.SubCategory\nhaving SUM(v.Outgoings) > 0\norder by v.Category, [This year so far] desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyGBP",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}
