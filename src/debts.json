@@ -59,7 +59,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select SUM(d.BalanceOwed) as [Total owed],\n       case when COUNT(*) - COUNT(d.BalanceOwed) > 0\n            then CONCAT(COUNT(*) - COUNT(d.BalanceOwed), ' not counted (no balance yet)')\n            else 'every debt counted' end as [Debts]\nfrom dbo.debt_current d\nwhere d.Kind <> 'mortgage'"
+          "rawSql": "select SUM(d.BalanceOwed) as [Total owed],\n       case when COUNT(*) - COUNT(d.BalanceOwed) > 0\n            then CONCAT(COUNT(*) - COUNT(d.BalanceOwed), CASE WHEN COUNT(*) - COUNT(d.BalanceOwed) = 1 THEN ' debt' ELSE ' debts' END, ' not counted: no balance yet')\n            else 'every debt counted' end as [Debts]\nfrom dbo.debt_current d\nwhere d.Kind <> 'mortgage'"
         }
       ],
       "fieldConfig": {
@@ -71,54 +71,32 @@
             "fixedColor": "text"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Debts"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "string"
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".*not counted.*",
-                      "result": {
-                        "color": "orange",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/.*/",
-          "values": false
+          "fields": "",
+          "values": true
         },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "horizontal"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 34
+        },
+        "justifyMode": "center",
+        "wideLayout": false
       }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Interest + fees, latest full month",
+      "title": "Interest + fees, latest month with statements",
       "description": "Sum of Interest + Fees in dbo.debt_monthly for the latest whole calendar month (before this one) whose statements are imported for every debt linked to a Mint account. A month with any statements missing is skipped rather than read as £0; the month shown is on the first line.",
       "gridPos": {
         "h": 4,
@@ -140,7 +118,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "with fullMonths as (select m.Month\n                    from dbo.debt_monthly m\n                    where m.Month < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)\n                    group by m.Month\n                    having MAX(CAST(m.StatementsMissing as int)) = 0),\n     latest as (select MAX(Month) as Month from fullMonths)\nselect FORMAT(l.Month, 'MMM yyyy') as [Month],\n       SUM(m.Interest + m.Fees) as [Interest + fees]\nfrom latest l\njoin dbo.debt_monthly m on m.Month = l.Month\ngroup by l.Month"
+          "rawSql": "with fullMonths as (select m.Month\n                    from dbo.debt_monthly m\n                    where m.Month < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)\n                    group by m.Month\n                    having MAX(CAST(m.StatementsMissing as int)) = 0),\n     latest as (select MAX(Month) as Month from fullMonths)\nselect CONCAT('Month: ', FORMAT(l.Month, 'MMMM yyyy')) as [Month],\n       SUM(m.Interest + m.Fees) as [Interest + fees]\nfrom latest l\njoin dbo.debt_monthly m on m.Month = l.Month\ngroup by l.Month"
         }
       ],
       "fieldConfig": {
@@ -152,33 +130,26 @@
             "fixedColor": "text"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Month"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "string"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/.*/",
-          "values": false
+          "fields": "",
+          "values": true
         },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "horizontal"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 34
+        },
+        "justifyMode": "center",
+        "wideLayout": false
       }
     },
     {
@@ -218,48 +189,26 @@
             "fixedColor": "text"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Statements"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "string"
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".*missing.*",
-                      "result": {
-                        "color": "orange",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/.*/",
-          "values": false
+          "fields": "",
+          "values": true
         },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "horizontal"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 34
+        },
+        "justifyMode": "center",
+        "wideLayout": false
       }
     },
     {
@@ -299,54 +248,32 @@
             "fixedColor": "text"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Statements"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "string"
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "regex",
-                    "options": {
-                      "pattern": ".*missing.*",
-                      "result": {
-                        "color": "orange",
-                        "index": 0
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/.*/",
-          "values": false
+          "fields": "",
+          "values": true
         },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "horizontal"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 34
+        },
+        "justifyMode": "center",
+        "wideLayout": false
       }
     },
     {
       "id": 5,
       "type": "stat",
-      "title": "Days overdrawn, latest full month",
+      "title": "Days overdrawn, latest month with statements",
       "description": "Sum of DaysOverdrawn in dbo.debt_monthly across the linked overdrafts, for the latest whole calendar month (before this one) whose statements are imported for every overdraft. A month with statements missing is skipped rather than read as 0 days; the month shown is on the first line.",
       "gridPos": {
         "h": 4,
@@ -368,7 +295,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "with fullMonths as (select m.Month\n                    from dbo.debt_monthly m\n                    where m.Month < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)\n                      and m.Kind = 'overdraft'\n                    group by m.Month\n                    having MAX(CAST(m.StatementsMissing as int)) = 0),\n     latest as (select MAX(Month) as Month from fullMonths)\nselect FORMAT(l.Month, 'MMM yyyy') as [Month],\n       SUM(m.DaysOverdrawn) as [Days overdrawn]\nfrom latest l\njoin dbo.debt_monthly m on m.Month = l.Month and m.Kind = 'overdraft'\ngroup by l.Month"
+          "rawSql": "with fullMonths as (select m.Month\n                    from dbo.debt_monthly m\n                    where m.Month < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)\n                      and m.Kind = 'overdraft'\n                    group by m.Month\n                    having MAX(CAST(m.StatementsMissing as int)) = 0),\n     latest as (select MAX(Month) as Month from fullMonths)\nselect CONCAT('Month: ', FORMAT(l.Month, 'MMMM yyyy')) as [Month],\n       SUM(m.DaysOverdrawn) as [Days overdrawn]\nfrom latest l\njoin dbo.debt_monthly m on m.Month = l.Month and m.Kind = 'overdraft'\ngroup by l.Month"
         }
       ],
       "fieldConfig": {
@@ -380,33 +307,26 @@
             "fixedColor": "text"
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Month"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "string"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "/.*/",
-          "values": false
+          "fields": "",
+          "values": true
         },
         "colorMode": "value",
         "graphMode": "none",
         "textMode": "value_and_name",
-        "orientation": "horizontal"
+        "orientation": "horizontal",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 34
+        },
+        "justifyMode": "center",
+        "wideLayout": false
       }
     },
     {
