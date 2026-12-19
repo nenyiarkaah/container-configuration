@@ -500,7 +500,7 @@
     },
     {
       "id": 7,
-      "type": "timeseries",
+      "type": "barchart",
       "title": "Balance owed per debt, by month",
       "description": "Month-end BalanceOwed per debt from dbo.debt_monthly. Faded bars are a hand-entered card balance carried forward (no new entry that month); a gap means no data for that month.",
       "gridPos": {
@@ -531,15 +531,8 @@
           "unit": "currencyGBP",
           "decimals": 0,
           "custom": {
-            "drawStyle": "bars",
             "fillOpacity": 80,
-            "lineWidth": 1,
-            "barAlignment": 1,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
+            "lineWidth": 1
           }
         },
         "overrides": [
@@ -554,6 +547,18 @@
                 "value": 20
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -565,12 +570,27 @@
         },
         "tooltip": {
           "mode": "multi"
+        },
+        "xField": "Time",
+        "stacking": "normal",
+        "showValue": "never",
+        "orientation": "vertical",
+        "xTickLabelRotation": 0,
+        "barWidth": 0.8,
+        "groupWidth": 0.7
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
         }
-      }
+      ]
     },
     {
       "id": 8,
-      "type": "timeseries",
+      "type": "barchart",
       "title": "Interest + fees per month, by debt",
       "description": "Interest + Fees per debt per month from dbo.debt_monthly. An overdraft's daily fee counts as interest. A month with no imported statements has no bar (a gap), never \u00a30.",
       "gridPos": {
@@ -601,18 +621,24 @@
           "unit": "currencyGBP",
           "decimals": 0,
           "custom": {
-            "drawStyle": "bars",
             "fillOpacity": 80,
-            "lineWidth": 1,
-            "barAlignment": 1,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "spanNulls": false
+            "lineWidth": 1
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:MMM YYYY"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -625,8 +651,23 @@
         },
         "tooltip": {
           "mode": "multi"
+        },
+        "xField": "Time",
+        "stacking": "normal",
+        "showValue": "never",
+        "orientation": "vertical",
+        "xTickLabelRotation": 0,
+        "barWidth": 0.8,
+        "groupWidth": 0.7
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "mode": "outer"
+          }
         }
-      }
+      ]
     }
   ]
 }
