@@ -38,7 +38,7 @@
       "id": 1,
       "type": "stat",
       "title": "Total owed",
-      "description": "Sum of BalanceOwed in dbo.debt_current, leaving out the mortgage.",
+      "description": "Sum of BalanceOwed in dbo.debt_current, leaving out the mortgage. A debt with no balance yet (no hand-entered statement balance, or no statements for an overdraft) is not in the total; the second line counts them.",
       "gridPos": {
         "h": 4,
         "w": 5,
@@ -59,7 +59,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select SUM(d.BalanceOwed) as [Total owed]\nfrom dbo.debt_current d\nwhere d.Kind <> 'mortgage'"
+          "rawSql": "select SUM(d.BalanceOwed) as [Total owed],\n       case when COUNT(*) - COUNT(d.BalanceOwed) > 0\n            then CONCAT(COUNT(*) - COUNT(d.BalanceOwed), ' not counted (no balance yet)')\n            else 'every debt counted' end as [Debts]\nfrom dbo.debt_current d\nwhere d.Kind <> 'mortgage'"
         }
       ],
       "fieldConfig": {
@@ -71,23 +71,55 @@
             "fixedColor": "text"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Debts"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*not counted.*",
+                      "result": {
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
+          ],
+          "fields": "/.*/",
+          "values": false
         },
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
       }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Interest + fees this month",
-      "description": "Sum of Interest + Fees in dbo.debt_monthly for the current calendar month, so far.",
+      "title": "Interest + fees, latest full month",
+      "description": "Sum of Interest + Fees in dbo.debt_monthly for the latest whole calendar month (before this one) whose statements are imported for every debt linked to a Mint account. A month with any statements missing is skipped rather than read as £0; the month shown is on the first line.",
       "gridPos": {
         "h": 4,
         "w": 5,
@@ -108,7 +140,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select SUM(m.Interest + m.Fees) as [Interest + fees this month]\nfrom dbo.debt_monthly m\nwhere m.Month = DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)"
+          "rawSql": "with fullMonths as (select m.Month\n                    from dbo.debt_monthly m\n                    where m.Month < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)\n                    group by m.Month\n                    having MAX(CAST(m.StatementsMissing as int)) = 0),\n     latest as (select MAX(Month) as Month from fullMonths)\nselect FORMAT(l.Month, 'MMM yyyy') as [Month],\n       SUM(m.Interest + m.Fees) as [Interest + fees]\nfrom latest l\njoin dbo.debt_monthly m on m.Month = l.Month\ngroup by l.Month"
         }
       ],
       "fieldConfig": {
@@ -120,23 +152,40 @@
             "fixedColor": "text"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Month"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
+          ],
+          "fields": "/.*/",
+          "values": false
         },
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
       }
     },
     {
       "id": 3,
       "type": "stat",
       "title": "Interest last 12 months",
-      "description": "Sum of InterestLast12m in dbo.debt_current: the 12 calendar months before this one.",
+      "description": "Sum of InterestLast12m in dbo.debt_current: the 12 calendar months before this one, over the months whose statements are imported. The second line counts the statement months missing in that window (MonthsMissingLast12m, added up across debts); while any are missing the total is too low.",
       "gridPos": {
         "h": 4,
         "w": 5,
@@ -157,7 +206,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select SUM(d.InterestLast12m) as [Interest last 12 months]\nfrom dbo.debt_current d"
+          "rawSql": "select SUM(d.InterestLast12m) as [Interest last 12 months],\n       case when SUM(d.MonthsMissingLast12m) > 0\n            then CONCAT(SUM(d.MonthsMissingLast12m), ' statement months missing')\n            else 'all months imported' end as [Statements]\nfrom dbo.debt_current d"
         }
       ],
       "fieldConfig": {
@@ -169,23 +218,55 @@
             "fixedColor": "text"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Statements"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*missing.*",
+                      "result": {
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
+          ],
+          "fields": "/.*/",
+          "values": false
         },
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
       }
     },
     {
       "id": 4,
       "type": "stat",
       "title": "Fees last 12 months",
-      "description": "Sum of FeesLast12m in dbo.debt_current: the 12 calendar months before this one.",
+      "description": "Sum of FeesLast12m in dbo.debt_current: the 12 calendar months before this one, over the months whose statements are imported. The second line counts the statement months missing in that window (MonthsMissingLast12m, added up across debts); while any are missing the total is too low.",
       "gridPos": {
         "h": 4,
         "w": 5,
@@ -206,7 +287,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select SUM(d.FeesLast12m) as [Fees last 12 months]\nfrom dbo.debt_current d"
+          "rawSql": "select SUM(d.FeesLast12m) as [Fees last 12 months],\n       case when SUM(d.MonthsMissingLast12m) > 0\n            then CONCAT(SUM(d.MonthsMissingLast12m), ' statement months missing')\n            else 'all months imported' end as [Statements]\nfrom dbo.debt_current d"
         }
       ],
       "fieldConfig": {
@@ -218,23 +299,55 @@
             "fixedColor": "text"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Statements"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".*missing.*",
+                      "result": {
+                        "color": "orange",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
+          ],
+          "fields": "/.*/",
+          "values": false
         },
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
       }
     },
     {
       "id": 5,
       "type": "stat",
-      "title": "Days overdrawn this month",
-      "description": "Sum of DaysOverdrawn in dbo.debt_monthly for the current calendar month, across the linked overdrafts.",
+      "title": "Days overdrawn, latest full month",
+      "description": "Sum of DaysOverdrawn in dbo.debt_monthly across the linked overdrafts, for the latest whole calendar month (before this one) whose statements are imported for every overdraft. A month with statements missing is skipped rather than read as 0 days; the month shown is on the first line.",
       "gridPos": {
         "h": 4,
         "w": 4,
@@ -255,7 +368,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select SUM(m.DaysOverdrawn) as [Days overdrawn this month]\nfrom dbo.debt_monthly m\nwhere m.Month = DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)"
+          "rawSql": "with fullMonths as (select m.Month\n                    from dbo.debt_monthly m\n                    where m.Month < DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)\n                      and m.Kind = 'overdraft'\n                    group by m.Month\n                    having MAX(CAST(m.StatementsMissing as int)) = 0),\n     latest as (select MAX(Month) as Month from fullMonths)\nselect FORMAT(l.Month, 'MMM yyyy') as [Month],\n       SUM(m.DaysOverdrawn) as [Days overdrawn]\nfrom latest l\njoin dbo.debt_monthly m on m.Month = l.Month and m.Kind = 'overdraft'\ngroup by l.Month"
         }
       ],
       "fieldConfig": {
@@ -267,23 +380,40 @@
             "fixedColor": "text"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Month"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
+          ],
+          "fields": "/.*/",
+          "values": false
         },
         "colorMode": "value",
-        "graphMode": "none"
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "horizontal"
       }
     },
     {
       "id": 6,
       "type": "table",
       "title": "Clear first (highest rate first)",
-      "description": "One row per debt from dbo.debt_current, ordered by ClearRank. Rate is the effective rate when it can be worked out, else the printed APR. A red row is stale: its statements or hand-entered balance are over 40 days old.",
+      "description": "One row per debt from dbo.debt_current, ordered by ClearRank. Rate is the effective rate when it can be worked out, else the printed APR; the effective rate is worked out from charges (interest over the balance it was charged on), so it and £ saved per year are approximate. \"⚠ stale\" in the Data column (and a red row) means its statements or hand-entered balance are over 40 days old. \"missing\" interest means last month's statements are not imported.",
       "gridPos": {
         "h": 8,
         "w": 24,
@@ -304,7 +434,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select d.ClearRank         as [#],\n       d.Name              as Debt,\n       d.BalanceOwed       as Balance,\n       d.AprUsed           as Rate,\n       d.AprSource         as [Rate from],\n       d.InterestLastMonth as [Interest last month],\n       d.SavedPerYear      as [£ saved per year],\n       d.BalanceAsOf       as [Balance as of],\n       d.StatementsTo      as [Statements to],\n       CAST(d.IsStale as int) as IsStale\nfrom dbo.debt_current d\norder by d.ClearRank"
+          "rawSql": "select d.ClearRank         as [#],\n       d.Name              as Debt,\n       d.BalanceOwed       as Balance,\n       d.AprUsed           as Rate,\n       d.AprSource         as [Rate from],\n       d.InterestLastMonth as [Interest last month],\n       d.SavedPerYear      as [≈ £ saved per year],\n       d.BalanceAsOf       as [Balance as of],\n       d.StatementsTo      as [Statements to],\n       case when d.IsStale = 1 then N'⚠ stale' else N'' end as Data,\n       CAST(d.IsStale as int) as IsStale\nfrom dbo.debt_current d\norder by d.ClearRank"
         }
       ],
       "fieldConfig": {
@@ -366,6 +496,41 @@
               {
                 "id": "unit",
                 "value": "time:D MMM YYYY"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interest last month"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null",
+                      "result": {
+                        "text": "missing",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Data"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
               }
             ]
           },
@@ -488,7 +653,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "Interest + fees per month, by debt",
-      "description": "Interest + Fees per debt per month from dbo.debt_monthly. An overdraft's daily fee counts as interest.",
+      "description": "Interest + Fees per debt per month from dbo.debt_monthly. An overdraft's daily fee counts as interest. A month with no imported statements has no bar (a gap), never £0.",
       "gridPos": {
         "h": 10,
         "w": 12,
@@ -524,7 +689,8 @@
             "stacking": {
               "mode": "normal",
               "group": "A"
-            }
+            },
+            "spanNulls": false
           }
         },
         "overrides": []
