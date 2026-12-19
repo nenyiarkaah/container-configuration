@@ -505,7 +505,7 @@
       "description": "Month-end BalanceOwed per debt from dbo.debt_monthly. Faded bars are a hand-entered card balance carried forward (no new entry that month); a gap means no data for that month.",
       "gridPos": {
         "h": 10,
-        "w": 12,
+        "w": 24,
         "x": 0,
         "y": 12
       },
@@ -595,9 +595,9 @@
       "description": "Interest + Fees per debt per month from dbo.debt_monthly. An overdraft's daily fee counts as interest. A month with no imported statements has no bar (a gap), never \u00a30.",
       "gridPos": {
         "h": 10,
-        "w": 12,
-        "x": 12,
-        "y": 12
+        "w": 24,
+        "x": 0,
+        "y": 22
       },
       "datasource": {
         "type": "mssql",
