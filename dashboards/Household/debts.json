@@ -9,7 +9,7 @@
   "editable": false,
   "schemaVersion": 39,
   "time": {
-    "from": "now-2y/M",
+    "from": "now-11M/M",
     "to": "now/M"
   },
   "timepicker": {
@@ -523,7 +523,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select CAST(m.Month as datetime) as time,\n       case when m.BalanceIsEstimated = 1 then m.Name + ' (estimated)' else m.Name end as metric,\n       m.BalanceOwed as Balance\nfrom dbo.debt_monthly m\norder by time"
+          "rawSql": "select CAST(m.Month as datetime) as time,\n       case when m.BalanceIsEstimated = 1 then m.Name + ' (estimated)' else m.Name end as metric,\n       m.BalanceOwed as Balance\nfrom dbo.debt_monthly m\nwhere $__timeFilter(m.Month)\norder by time"
         }
       ],
       "fieldConfig": {
@@ -593,7 +593,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select CAST(m.Month as datetime) as time,\n       m.Name as metric,\n       m.Interest + m.Fees as [Interest + fees]\nfrom dbo.debt_monthly m\norder by time"
+          "rawSql": "select CAST(m.Month as datetime) as time,\n       m.Name as metric,\n       m.Interest + m.Fees as [Interest + fees]\nfrom dbo.debt_monthly m\nwhere $__timeFilter(m.Month)\norder by time"
         }
       ],
       "fieldConfig": {
