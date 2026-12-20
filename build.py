@@ -9,7 +9,9 @@ Grafana's file provider reads dashboards/; it never sees src/ or this script.
 - Proxmox and Prometheus are the dashboards first built in the Grafana UI,
   exported to src/ on 2026-10-27, with their bugs fixed below.
 - Household spending, House and Mortgage, and Debts live only in src/ (edit them there).
-  They read the Mint SQL Server datasource. mint-assign-category's local Grafana
+  They read the Mint SQL Server datasource. Household spending is in the v2 format
+  (apiVersion dashboard.grafana.app/v2), which lets "Category to open" sit on its own row;
+  it needs Grafana 13 with dashboardNewLayouts. mint-assign-category's local Grafana
   mounts dashboards/Household from a checkout of this branch for testing.
 """
 import json
@@ -393,6 +395,9 @@ def prometheus():
 
 def from_mint(name):
     d = json.loads((ROOT / "src" / name).read_text())
+    if d.get("kind") == "Dashboard":  # v2 resource (apiVersion dashboard.grafana.app/v2)
+        d["spec"]["editable"] = False
+        return d
     d["editable"] = False
     d.pop("version", None)
     d.pop("id", None)

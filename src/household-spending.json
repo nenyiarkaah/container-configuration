@@ -1,1426 +1,1969 @@
 {
-  "uid": "household-spending",
-  "title": "Household spending",
-  "tags": [
-    "mint",
-    "household"
-  ],
-  "timezone": "browser",
-  "editable": true,
-  "schemaVersion": 39,
-  "version": 14,
-  "time": {
-    "from": "now/y",
-    "to": "now/y"
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "household-spending"
   },
-  "timepicker": {
-    "hidden": true
-  },
-  "templating": {
-    "list": [
+  "spec": {
+    "annotations": [
       {
-        "name": "moved_out",
-        "type": "custom",
-        "hide": 2,
-        "query": "House,Mortgage",
-        "multi": true,
-        "includeAll": false,
-        "current": {
-          "selected": true,
-          "text": [
-            "House",
-            "Mortgage"
-          ],
-          "value": [
-            "House",
-            "Mortgage"
-          ]
-        },
-        "options": [
-          {
-            "selected": true,
-            "text": "House",
-            "value": "House"
-          },
-          {
-            "selected": true,
-            "text": "Mortgage",
-            "value": "Mortgage"
-          }
-        ],
-        "description": "Categories shown on the House and Mortgage dashboard instead of this one."
-      },
-      {
-        "name": "category",
-        "label": "Category",
-        "type": "query",
-        "datasource": {
-          "type": "mssql",
-          "uid": "mint-sql-server"
-        },
-        "query": "select distinct Category from dbo.current_yearly_monthly_spending_by_sub_category where ISNULL(Category, '') not in ($moved_out) order by Category",
-        "definition": "select distinct Category from dbo.current_yearly_monthly_spending_by_sub_category where ISNULL(Category, '') not in ($moved_out) order by Category",
-        "multi": true,
-        "includeAll": true,
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "refresh": 1,
-        "sort": 1
-      },
-      {
-        "name": "month",
-        "label": "Month",
-        "type": "query",
-        "datasource": {
-          "type": "mssql",
-          "uid": "mint-sql-server"
-        },
-        "query": "select distinct CONVERT(char(7), Month, 23) as __text, CONVERT(char(10), Month, 23) as __value from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0 order by __value desc",
-        "definition": "months this year with spending, newest first",
-        "multi": false,
-        "includeAll": false,
-        "refresh": 1,
-        "sort": 0
-      },
-      {
-        "name": "top10",
-        "label": "Top 10 subcategories",
-        "type": "query",
-        "datasource": {
-          "type": "mssql",
-          "uid": "mint-sql-server"
-        },
-        "hide": 2,
-        "query": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0) select top 10 v.SubCategory from dbo.current_yearly_monthly_spending_by_sub_category v cross join last where v.Month <= last.LastMonth and v.Category in ($category) and ISNULL(v.Category, '') not in ($moved_out) group by v.SubCategory order by SUM(v.Spending) desc",
-        "definition": "top 10 subcategories this year",
-        "multi": true,
-        "includeAll": true,
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "refresh": 2,
-        "sort": 0
-      },
-      {
-        "name": "moved_out",
-        "type": "custom",
-        "hide": 2,
-        "query": "House,Mortgage",
-        "multi": true,
-        "includeAll": false,
-        "current": {
-          "selected": true,
-          "text": [
-            "House",
-            "Mortgage"
-          ],
-          "value": [
-            "House",
-            "Mortgage"
-          ]
-        },
-        "options": [
-          {
-            "selected": true,
-            "text": "House",
-            "value": "House"
-          },
-          {
-            "selected": true,
-            "text": "Mortgage",
-            "value": "Mortgage"
-          }
-        ],
-        "description": "Categories shown on the House and Mortgage dashboard instead of this one."
-      },
-      {
-        "name": "drill",
-        "label": "Category to open",
-        "type": "query",
-        "datasource": {
-          "type": "mssql",
-          "uid": "mint-sql-server"
-        },
-        "refresh": 1,
-        "sort": 0,
-        "multi": false,
-        "includeAll": false,
-        "query": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a) select v.Category from dbo.recent_daily_expenditure_by_sub_category v cross join m where v.Category is not null and ISNULL(v.Category, '') not in ($moved_out) and v.TransactionDate >= m.MonthStart group by v.Category order by SUM(v.Outgoings) desc",
-        "definition": "categories, largest this month first"
-      },
-      {
-        "name": "drill_subs",
-        "type": "query",
-        "datasource": {
-          "type": "mssql",
-          "uid": "mint-sql-server"
-        },
-        "hide": 2,
-        "refresh": 1,
-        "sort": 0,
-        "multi": true,
-        "includeAll": true,
-        "current": {
-          "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
-        },
-        "query": "select v.SubCategory from dbo.recent_daily_expenditure_by_sub_category v where v.Category = ${drill:sqlstring} and v.SubCategory is not null group by v.SubCategory having SUM(v.Outgoings) > 0 order by SUM(v.Outgoings) desc",
-        "definition": "subcategories of the open category, largest first"
-      }
-    ]
-  },
-  "panels": [
-    {
-      "id": 20,
-      "type": "row",
-      "title": "This month and this year",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      }
-    },
-    {
-      "id": 10,
-      "type": "stat",
-      "title": "Spending this month so far",
-      "description": "The month is the latest one with imported transactions. Usual: average of the three months before it, up to the same day. House and Mortgage are on the House and Mortgage dashboard.",
-      "gridPos": {
-        "h": 5,
-        "w": 24,
-        "x": 0,
-        "y": 1
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out)) as Cum\n        from grid g)\nselect FORMAT(m.MonthStart, 'MMMM yyyy') + ', day ' + CAST(m.AnchorDay as varchar(2)) as [Month],\n       MAX(case when c.k = 0 then c.Cum end)             as [Spent so far],\n       AVG(case when c.k between 1 and 3 then c.Cum end) as [Usual by this day],\n       MAX(case when c.k = 12 then c.Cum end)            as [Same day last year]\nfrom cum c cross join m\nwhere c.Day = m.AnchorDay\ngroup by m.MonthStart, m.AnchorDay"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spent so far"
+        "kind": "AnnotationQuery",
+        "spec": {
+          "query": {
+            "kind": "DataQuery",
+            "group": "grafana",
+            "version": "v0",
+            "datasource": {
+              "name": "-- Grafana --"
             },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "values": true,
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "/.*/"
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "wideLayout": true
-      }
-    },
-    {
-      "id": 11,
-      "type": "trend",
-      "title": "Running total through the month: this month against usual",
-      "description": "Cumulative spending by day of the month. Usual: average of the three months before. House and Mortgage are on the House and Mortgage dashboard.",
-      "gridPos": {
-        "h": 9,
-        "w": 24,
-        "x": 0,
-        "y": 6
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
+            "spec": {}
           },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out)) as Cum\n        from grid g)\nselect c.Day,\n       MAX(case when c.k = 0 and c.Day <= m.AnchorDay then c.Cum end) as [This month so far],\n       AVG(case when c.k between 1 and 3 then c.Cum end)               as [Usual (last 3 months)],\n       MAX(case when c.k = 12 then c.Cum end)                          as [Same month last year]\nfrom cum c cross join m\ngroup by c.Day\norder by c.Day"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never",
-            "spanNulls": false
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations & Alerts",
+          "builtIn": true,
+          "legacyOptions": {
+            "type": "dashboard"
           }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "This month so far"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 3
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Usual (last 3 months)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8e8e8e"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    4
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Same month last year"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#5794f2"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 1
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "xField": "Day",
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
         }
       }
-    },
-    {
-      "id": 12,
-      "type": "timeseries",
-      "title": "This year's running totals, projected to 31 December",
-      "description": "Cumulative income and spending. Dashed: projected from the latest imported day at the average daily rate of the three months before that month. Grey: spending last year to the same date. House and Mortgage are on the House and Mortgage dashboard.",
-      "gridPos": {
-        "h": 10,
-        "w": 24,
-        "x": 0,
-        "y": 15
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select h.i * 100 + t.i * 10 + u.i as N\n      from (values (0), (1), (2), (3)) h(i)\n      cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) t(i)\n      cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\ncal as (select DATEADD(day, n.N, DATEFROMPARTS(YEAR(a.Anchor), 1, 1)) as Dt, a.Anchor\n        from n cross join a\n        where n.N < DATEDIFF(day, DATEFROMPARTS(YEAR(a.Anchor), 1, 1), DATEFROMPARTS(YEAR(a.Anchor) + 1, 1, 1))),\ndaily as (select v.TransactionDate, SUM(v.Incomings) as I, SUM(v.Outgoings) as O\n          from dbo.recent_daily_expenditure_by_sub_category v where ISNULL(v.Category, '') not in ($moved_out) group by v.TransactionDate),\nlastyear as (select v.TransactionDate, SUM(v.Outgoings) as O\n             from dbo.recent_daily_expenditure_by_sub_category v cross join a\n             where YEAR(v.TransactionDate) = YEAR(a.Anchor) - 1\n               and ISNULL(v.Category, '') not in ($moved_out)\n             group by v.TransactionDate),\nrunning as (select c.Dt, c.Anchor,\n                   SUM(ISNULL(d.I, 0)) over (order by c.Dt) as CumI,\n                   SUM(ISNULL(d.O, 0)) over (order by c.Dt) as CumO,\n                   SUM(ISNULL(l.O, 0)) over (order by c.Dt) as CumLastYear\n            from cal c\n            left join daily d on d.TransactionDate = c.Dt\n            left join lastyear l on l.TransactionDate = DATEADD(year, -1, c.Dt)),\nrate as (select SUM(v.Incomings) * 1.0 / DATEDIFF(day, DATEADD(month, -3, m.MonthStart), m.MonthStart) as I,\n                SUM(v.Outgoings) * 1.0 / DATEDIFF(day, DATEADD(month, -3, m.MonthStart), m.MonthStart) as O\n         from dbo.recent_daily_expenditure_by_sub_category v cross join m\n         where v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n         group by m.MonthStart),\natanchor as (select r.CumI, r.CumO from running r where r.Dt = r.Anchor)\nselect CAST(r.Dt as datetime) as time, 'Income' as metric, r.CumI as value from running r where r.Dt <= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Spending', r.CumO from running r where r.Dt <= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Income (projected)', x.CumI + rt.I * DATEDIFF(day, r.Anchor, r.Dt)\nfrom running r cross join atanchor x cross join rate rt where r.Dt >= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Spending (projected)', x.CumO + rt.O * DATEDIFF(day, r.Anchor, r.Dt)\nfrom running r cross join atanchor x cross join rate rt where r.Dt >= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Spending last year', r.CumLastYear from running r\norder by 1"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Income"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "green"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spending"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Income (projected)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "green"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    4
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spending (projected)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    4
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spending last year"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8e8e8e"
-                }
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 1
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 21,
-      "type": "row",
-      "title": "Categories (click a category to open it below)",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 25
-      }
-    },
-    {
-      "id": 13,
-      "type": "table",
-      "title": "Categories: this month so far against usual",
-      "gridPos": {
-        "h": 13,
-        "w": 24,
-        "x": 0,
-        "y": 26
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.Category,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [This month so far],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.Category is not null and ISNULL(v.Category, '') not in ($moved_out)\ngroup by v.Category\nhaving SUM(v.Outgoings) > 0\norder by [This month so far] desc"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\nk as (select distinct v.Category from dbo.recent_daily_expenditure_by_sub_category v where v.Category is not null and ISNULL(v.Category, '') not in ($moved_out)),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, v.Category, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v where v.Category is not null and ISNULL(v.Category, '') not in ($moved_out)\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1), v.Category)\nselect CAST(mo.Ms as datetime) as time, k.Category, ISNULL(s.Spending, 0) as Spending\nfrom months mo cross join k\nleft join s on s.Ms = mo.Ms and s.Category = k.Category\norder by time"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "timeSeriesTable",
-          "options": {}
-        },
-        {
-          "id": "joinByField",
-          "options": {
-            "byField": "Category",
-            "mode": "outer"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "Trend #B": "Last 24 months"
-            },
-            "indexByName": {
-              "Category": 0,
-              "This month so far": 1,
-              "Usual by this day": 2,
-              "Against usual": 3,
-              "Last 3 months average": 4,
-              "Same days last year": 5,
-              "Trend #B": 6
-            }
-          }
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Against usual"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "green",
-                      "value": null
+    ],
+    "cursorSync": "Off",
+    "editable": true,
+    "elements": {
+      "panel-1": {
+        "kind": "Panel",
+        "spec": {
+          "id": 1,
+          "title": "Top 10 subcategories this year, month by month \u00b7 ${cat_label}",
+          "description": "The 10 subcategories with the most spending this year, within the Category filter. Monthly average counts months with no spending as \u00a30. Not affected by the Month filter.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, v.SubCategory, v.Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n),\ntop10 as (select top 10 SubCategory from s group by SubCategory order by SUM(Spending) desc)\nselect s.SubCategory,\n       SUM(case when MONTH(s.Month) = 1 then s.Spending end) as [Jan],\n       SUM(case when MONTH(s.Month) = 2 then s.Spending end) as [Feb],\n       SUM(case when MONTH(s.Month) = 3 then s.Spending end) as [Mar],\n       SUM(case when MONTH(s.Month) = 4 then s.Spending end) as [Apr],\n       SUM(case when MONTH(s.Month) = 5 then s.Spending end) as [May],\n       SUM(case when MONTH(s.Month) = 6 then s.Spending end) as [Jun],\n       SUM(case when MONTH(s.Month) = 7 then s.Spending end) as [Jul],\n       SUM(case when MONTH(s.Month) = 8 then s.Spending end) as [Aug],\n       SUM(case when MONTH(s.Month) = 9 then s.Spending end) as [Sep],\n       SUM(case when MONTH(s.Month) = 10 then s.Spending end) as [Oct],\n       SUM(case when MONTH(s.Month) = 11 then s.Spending end) as [Nov],\n       SUM(case when MONTH(s.Month) = 12 then s.Spending end) as [Dec],\n       AVG(s.Spending) as [Monthly average],\n       SUM(s.Spending) as [Year to date]\nfrom s\nwhere s.SubCategory in (select SubCategory from top10)\ngroup by s.SubCategory\norder by [Year to date] desc"
+                      }
                     },
-                    {
-                      "color": "red",
-                      "value": 0.01
-                    }
-                  ]
+                    "refId": "A",
+                    "hidden": false
+                  }
                 }
-              }
-            ]
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
           },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Last 24 months"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "sparkline",
-                  "hideValue": true
-                }
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true
               },
-              {
-                "id": "custom.width",
-                "value": 220
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Category"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 230
-              },
-              {
-                "id": "links",
-                "value": [
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "noValue": ""
+                },
+                "overrides": [
                   {
-                    "title": "Open ${__value.text}",
-                    "url": "/d/household-spending/household-spending?${__url.params:exclude:var-drill}&var-drill=${__value.text:percentencode}"
+                    "matcher": {
+                      "id": "byName",
+                      "options": "SubCategory"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 260
+                      }
+                    ]
                   }
                 ]
               }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "This month so far",
-            "desc": true
-          }
-        ]
-      },
-      "description": "The month is the latest one with imported transactions. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Last 24 months: monthly spending since January last year."
-    },
-    {
-      "id": 22,
-      "type": "row",
-      "title": "Inside a category: $drill",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 39
-      }
-    },
-    {
-      "id": 14,
-      "type": "table",
-      "title": "$drill: subcategories this month so far against usual",
-      "gridPos": {
-        "h": 10,
-        "w": 24,
-        "x": 0,
-        "y": 40
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.SubCategory,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [This month so far],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}\ngroup by v.SubCategory\nhaving SUM(v.Outgoings) > 0\norder by [This month so far] desc"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\nk as (select distinct v.SubCategory from dbo.recent_daily_expenditure_by_sub_category v where v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, v.SubCategory, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v where v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1), v.SubCategory)\nselect CAST(mo.Ms as datetime) as time, k.SubCategory, ISNULL(s.Spending, 0) as Spending\nfrom months mo cross join k\nleft join s on s.Ms = mo.Ms and s.SubCategory = k.SubCategory\norder by time"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "timeSeriesTable",
-          "options": {}
-        },
-        {
-          "id": "joinByField",
-          "options": {
-            "byField": "SubCategory",
-            "mode": "outer"
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "renameByName": {
-              "Trend #B": "Last 24 months"
-            },
-            "indexByName": {
-              "SubCategory": 0,
-              "This month so far": 1,
-              "Usual by this day": 2,
-              "Against usual": 3,
-              "Last 3 months average": 4,
-              "Same days last year": 5,
-              "Trend #B": 6
             }
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Against usual"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
+      },
+      "panel-10": {
+        "kind": "Panel",
+        "spec": {
+          "id": 10,
+          "title": "Spending in ${month:text} \u00b7 ${cat_label}",
+          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual: average of the three months before it, up to the same day. House and Mortgage are on the House and Mortgage dashboard.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)) as Cum\n        from grid g)\nselect FORMAT(m.MonthStart, 'MMMM yyyy') + ', day ' + CAST(m.AnchorDay as varchar(2)) as [Month],\n       MAX(case when c.k = 0 then c.Cum end)             as [Spent so far],\n       AVG(case when c.k between 1 and 3 then c.Cum end) as [Usual by this day],\n       MAX(case when c.k = 12 then c.Cum end)            as [Same day last year]\nfrom cum c cross join m\nwhere c.Day = m.AnchorDay\ngroup by m.MonthStart, m.AnchorDay"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "",
+            "spec": {
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "/.*/",
+                  "values": true
+                },
+                "textMode": "value_and_name",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spent so far"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-11": {
+        "kind": "Panel",
+        "spec": {
+          "id": 11,
+          "title": "Running total through ${month:text}, against usual \u00b7 ${cat_label}",
+          "description": "Cumulative spending by day of the month. Usual: average of the three months before. House and Mortgage are on the House and Mortgage dashboard.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)) as Cum\n        from grid g)\nselect c.Day,\n       MAX(case when c.k = 0 and c.Day <= m.AnchorDay then c.Cum end) as [This month so far],\n       AVG(case when c.k between 1 and 3 then c.Cum end)               as [Usual (last 3 months)],\n       MAX(case when c.k = 12 then c.Cum end)                          as [Same month last year]\nfrom cum c cross join m\ngroup by c.Day\norder by c.Day"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "trend",
+            "version": "",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi"
+                },
+                "xField": "Day"
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "custom": {
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "lineWidth": 2,
+                    "showPoints": "never",
+                    "spanNulls": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "This month so far"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 3
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Usual (last 3 months)"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#8e8e8e",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      },
+                      {
+                        "id": "custom.lineStyle",
+                        "value": {
+                          "dash": [
+                            6,
+                            4
+                          ],
+                          "fill": "dash"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Same month last year"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#5794f2",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-12": {
+        "kind": "Panel",
+        "spec": {
+          "id": 12,
+          "title": "This year's running totals, projected to 31 December \u00b7 spending: ${cat_label}, income: all",
+          "description": "Cumulative income and spending, to the latest imported day (Month does not apply). Category filters spending, not income. Dashed: projected from the latest imported day at the average daily rate of the three months before that month. Grey: spending last year to the same date. House and Mortgage are on the House and Mortgage dashboard.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select h.i * 100 + t.i * 10 + u.i as N\n      from (values (0), (1), (2), (3)) h(i)\n      cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) t(i)\n      cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\ncal as (select DATEADD(day, n.N, DATEFROMPARTS(YEAR(a.Anchor), 1, 1)) as Dt, a.Anchor\n        from n cross join a\n        where n.N < DATEDIFF(day, DATEFROMPARTS(YEAR(a.Anchor), 1, 1), DATEFROMPARTS(YEAR(a.Anchor) + 1, 1, 1))),\ndaily as (select v.TransactionDate, SUM(v.Incomings) as I, SUM(case when v.Category in ($category) then v.Outgoings else 0 end) as O\n          from dbo.recent_daily_expenditure_by_sub_category v where ISNULL(v.Category, '') not in ($moved_out) group by v.TransactionDate),\nlastyear as (select v.TransactionDate, SUM(v.Outgoings) as O\n             from dbo.recent_daily_expenditure_by_sub_category v cross join a\n             where YEAR(v.TransactionDate) = YEAR(a.Anchor) - 1\n               and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)\n             group by v.TransactionDate),\nrunning as (select c.Dt, c.Anchor,\n                   SUM(ISNULL(d.I, 0)) over (order by c.Dt) as CumI,\n                   SUM(ISNULL(d.O, 0)) over (order by c.Dt) as CumO,\n                   SUM(ISNULL(l.O, 0)) over (order by c.Dt) as CumLastYear\n            from cal c\n            left join daily d on d.TransactionDate = c.Dt\n            left join lastyear l on l.TransactionDate = DATEADD(year, -1, c.Dt)),\nrate as (select SUM(v.Incomings) * 1.0 / DATEDIFF(day, DATEADD(month, -3, m.MonthStart), m.MonthStart) as I,\n                SUM(case when v.Category in ($category) then v.Outgoings else 0 end) * 1.0 / DATEDIFF(day, DATEADD(month, -3, m.MonthStart), m.MonthStart) as O\n         from dbo.recent_daily_expenditure_by_sub_category v cross join m\n         where v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n           and ISNULL(v.Category, '') not in ($moved_out)\n         group by m.MonthStart),\natanchor as (select r.CumI, r.CumO from running r where r.Dt = r.Anchor)\nselect CAST(r.Dt as datetime) as time, 'Income' as metric, r.CumI as value from running r where r.Dt <= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Spending', r.CumO from running r where r.Dt <= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Income (projected)', x.CumI + rt.I * DATEDIFF(day, r.Anchor, r.Dt)\nfrom running r cross join atanchor x cross join rate rt where r.Dt >= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Spending (projected)', x.CumO + rt.O * DATEDIFF(day, r.Anchor, r.Dt)\nfrom running r cross join atanchor x cross join rate rt where r.Dt >= r.Anchor\nunion all\nselect CAST(r.Dt as datetime), 'Spending last year', r.CumLastYear from running r\norder by 1"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi"
                 }
               },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "custom": {
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "lineWidth": 2,
+                    "showPoints": "never"
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Income"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "green",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spending"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Income (projected)"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "green",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      },
+                      {
+                        "id": "custom.lineStyle",
+                        "value": {
+                          "dash": [
+                            6,
+                            4
+                          ],
+                          "fill": "dash"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spending (projected)"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      },
+                      {
+                        "id": "custom.lineStyle",
+                        "value": {
+                          "dash": [
+                            6,
+                            4
+                          ],
+                          "fill": "dash"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spending last year"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#8e8e8e",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-13": {
+        "kind": "Panel",
+        "spec": {
+          "id": 13,
+          "title": "${month:text} by category, against usual \u00b7 ${cat_label} (click a category to open it below)",
+          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Last 24 months: monthly spending since January last year.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.Category,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [This month so far],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.Category is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)\ngroup by v.Category\nhaving SUM(v.Outgoings) > 0\norder by [This month so far] desc"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\nk as (select distinct v.Category from dbo.recent_daily_expenditure_by_sub_category v where v.Category is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, v.Category, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v where v.Category is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1), v.Category)\nselect CAST(mo.Ms as datetime) as time, k.Category, ISNULL(s.Spending, 0) as Spending\nfrom months mo cross join k\nleft join s on s.Ms = mo.Ms and s.Category = k.Category\norder by time"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "timeSeriesTable",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "joinByField",
+                  "spec": {
+                    "options": {
+                      "byField": "Category",
+                      "mode": "outer"
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "indexByName": {
+                        "Against usual": 3,
+                        "Category": 0,
+                        "Last 3 months average": 4,
+                        "Same days last year": 5,
+                        "This month so far": 1,
+                        "Trend #B": 6,
+                        "Usual by this day": 2
+                      },
+                      "renameByName": {
+                        "Trend #B": "Last 24 months"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": true,
+                    "displayName": "This month so far"
+                  }
+                ]
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Against usual"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green"
+                            },
+                            {
+                              "color": "red",
+                              "value": 0.01
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Last 24 months"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "hideValue": true,
+                          "type": "sparkline"
+                        }
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 220
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Category"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 230
+                      },
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "title": "Open ${__value.text}",
+                            "url": "/d/household-spending/household-spending?${__url.params:exclude:var-drill}&var-drill=${__value.text:percentencode}"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-14": {
+        "kind": "Panel",
+        "spec": {
+          "id": 14,
+          "title": "$drill: subcategories in ${month:text} against usual",
+          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Last 24 months: monthly spending since January last year.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.SubCategory,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [This month so far],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}\ngroup by v.SubCategory\nhaving SUM(v.Outgoings) > 0\norder by [This month so far] desc"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\nk as (select distinct v.SubCategory from dbo.recent_daily_expenditure_by_sub_category v where v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, v.SubCategory, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v where v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1), v.SubCategory)\nselect CAST(mo.Ms as datetime) as time, k.SubCategory, ISNULL(s.Spending, 0) as Spending\nfrom months mo cross join k\nleft join s on s.Ms = mo.Ms and s.SubCategory = k.SubCategory\norder by time"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "timeSeriesTable",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "joinByField",
+                  "spec": {
+                    "options": {
+                      "byField": "SubCategory",
+                      "mode": "outer"
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "indexByName": {
+                        "Against usual": 3,
+                        "Last 3 months average": 4,
+                        "Same days last year": 5,
+                        "SubCategory": 0,
+                        "This month so far": 1,
+                        "Trend #B": 6,
+                        "Usual by this day": 2
+                      },
+                      "renameByName": {
+                        "Trend #B": "Last 24 months"
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": true,
+                    "displayName": "This month so far"
+                  }
+                ]
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Against usual"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green"
+                            },
+                            {
+                              "color": "red",
+                              "value": 0.01
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Last 24 months"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "hideValue": true,
+                          "type": "sparkline"
+                        }
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 220
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "SubCategory"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 230
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-15": {
+        "kind": "Panel",
+        "spec": {
+          "id": 15,
+          "title": "$drill_subs",
+          "description": "Monthly spending since January last year (bars) and the 3-month average (dashed). Each chart has its own scale.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v\n      where v.Category = ${drill:sqlstring} and ISNULL(v.Category, '') not in ($moved_out) and v.SubCategory in (${drill_subs:sqlstring})\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1)),\nf as (select mo.Ms, ISNULL(s.Spending, 0) as Spending from months mo left join s on s.Ms = mo.Ms)\nselect CAST(f.Ms as datetime) as time,\n       f.Spending,\n       AVG(f.Spending) over (order by f.Ms rows between 2 preceding and current row) as [3-month average]\nfrom f\norder by time"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "timeFrom": "2y",
+                "hideTimeOverride": true
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "tooltip": {
+                  "mode": "multi"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "min": 0,
+                  "custom": {
+                    "barAlignment": 1,
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "lineWidth": 1
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spending"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "3-month average"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.drawStyle",
+                        "value": "line"
+                      },
+                      {
+                        "id": "custom.lineStyle",
+                        "value": {
+                          "dash": [
+                            6,
+                            4
+                          ],
+                          "fill": "dash"
+                        }
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "#8e8e8e",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-2": {
+        "kind": "Panel",
+        "spec": {
+          "id": 2,
+          "title": "Every subcategory: ${month:text} against the monthly average before it \u00b7 ${cat_label}",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "select SubCategory,\n       Category,\n       SUM(case when Month = '$month' then Spending end)  as [Selected month],\n       AVG(case when Month < '$month' then Spending end)  as [Monthly average before it],\n       SUM(case when Month = '$month' then Spending end)\n         - AVG(case when Month < '$month' then Spending end) as [Above (+) or below (-) average]\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\n  and Month <= '$month'\ngroup by Category, SubCategory\nhaving SUM(case when Month = '$month' then Spending end) > 0\n    or AVG(case when Month < '$month' then Spending end) > 0\norder by [Selected month] desc"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "",
+            "spec": {
+              "options": {
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": true,
+                    "displayName": "Above (+) or below (-) average"
+                  }
+                ]
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Above (+) or below (-) average"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "green"
+                            },
+                            {
+                              "color": "red",
+                              "value": 0.01
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "Monthly spending by category \u00b7 ${cat_label}",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "select DATEADD(day, 1 - DAY(Month), Month) as time,\n       Category,\n       SUM(Spending) as Spending\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\ngroup by Month, Category\norder by time"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {
+                "legend": {
+                  "calcs": [
+                    "mean",
+                    "sum"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "displayName": "${__field.labels.Category}",
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "custom": {
+                    "barAlignment": 0,
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "lineWidth": 1,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-4": {
+        "kind": "Panel",
+        "spec": {
+          "id": 4,
+          "title": "Monthly cash flow \u00b7 spending: ${cat_label}, income: all",
+          "description": "All categories except House and Mortgage, which are on their own dashboard. Category filters spending, not income. Not affected by Month. Income (green) and spending (red) are drawn over each other, so the overlap shows as a mixed colour: the lower of the two.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "select DATEADD(day, 1 - DAY(EOMONTH(ImportTransactionDate)), EOMONTH(ImportTransactionDate)) as time,\n       SUM(Incomings) as Income,\n       SUM(case when ISNULL(Category, '') not in ($moved_out) and Category in ($category) then Outgoings else 0 end) as Spending\nfrom dbo.current_yearly_expenditure_split_by_sub_category_filtered\ngroup by EOMONTH(ImportTransactionDate)\norder by time"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "mode": "multi"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "custom": {
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "lineWidth": 1
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Income"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "green",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spending"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "red",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-5": {
+        "kind": "Panel",
+        "spec": {
+          "id": 5,
+          "title": "$top10",
+          "description": "Each chart has its own scale. Bars: spending that month. Dashed line: the monthly average this year.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, SUM(v.Spending) as Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.SubCategory in (${top10:sqlstring})\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n    group by v.Month\n)\nselect DATEADD(day, 1 - DAY(Month), Month) as time,\n       Spending,\n       AVG(Spending) over () as [Monthly average]\nfrom s\norder by time"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "",
+            "spec": {
+              "options": {
+                "legend": {
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": false
+                },
+                "tooltip": {
+                  "mode": "multi"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "currencyGBP",
+                  "decimals": 0,
+                  "min": 0,
+                  "custom": {
+                    "axisSoftMin": 0,
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
+                    "lineWidth": 1
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Spending"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "blue",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Monthly average"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.drawStyle",
+                        "value": "line"
+                      },
+                      {
+                        "id": "custom.lineStyle",
+                        "value": {
+                          "dash": [
+                            6,
+                            4
+                          ],
+                          "fill": "dash"
+                        }
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.lineWidth",
+                        "value": 2
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "orange",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "RowsLayout",
+      "spec": {
+        "rows": [
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "${month:text} \u00b7 ${cat_label}",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
                     {
-                      "color": "green",
-                      "value": null
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 5,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-10"
+                        }
+                      }
                     },
                     {
-                      "color": "red",
-                      "value": 0.01
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 5,
+                        "width": 24,
+                        "height": 9,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-11"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 14,
+                        "width": 24,
+                        "height": 13,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-13"
+                        }
+                      }
                     }
                   ]
                 }
               }
-            ]
+            }
           },
           {
-            "matcher": {
-              "id": "byName",
-              "options": "Last 24 months"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "sparkline",
-                  "hideValue": true
-                }
-              },
-              {
-                "id": "custom.width",
-                "value": 220
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "SubCategory"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 230
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "This month so far",
-            "desc": true
-          }
-        ]
-      },
-      "description": "The month is the latest one with imported transactions. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Last 24 months: monthly spending since January last year."
-    },
-    {
-      "id": 15,
-      "type": "timeseries",
-      "title": "$drill_subs",
-      "repeat": "drill_subs",
-      "repeatDirection": "h",
-      "maxPerRow": 4,
-      "gridPos": {
-        "h": 7,
-        "w": 24,
-        "x": 0,
-        "y": 50
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "timeFrom": "2y",
-      "hideTimeOverride": true,
-      "description": "Monthly spending since January last year (bars) and the 3-month average (dashed). Each chart has its own scale.",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with a as (select MAX(x.TransactionDate) as Anchor from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v\n      where v.Category = ${drill:sqlstring} and ISNULL(v.Category, '') not in ($moved_out) and v.SubCategory in (${drill_subs:sqlstring})\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1)),\nf as (select mo.Ms, ISNULL(s.Spending, 0) as Spending from months mo left join s on s.Ms = mo.Ms)\nselect CAST(f.Ms as datetime) as time,\n       f.Spending,\n       AVG(f.Spending) over (order by f.Ms rows between 2 preceding and current row) as [3-month average]\nfrom f\norder by time"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 1,
-            "barAlignment": 1
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spending"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "3-month average"
-            },
-            "properties": [
-              {
-                "id": "custom.drawStyle",
-                "value": "line"
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    4
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#8e8e8e"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      }
-    },
-    {
-      "id": 23,
-      "type": "row",
-      "title": "Earlier panels",
-      "collapsed": false,
-      "panels": [],
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 57
-      }
-    },
-    {
-      "id": 5,
-      "type": "timeseries",
-      "title": "$top10",
-      "repeat": "top10",
-      "repeatDirection": "h",
-      "maxPerRow": 5,
-      "gridPos": {
-        "h": 7,
-        "w": 24,
-        "x": 0,
-        "y": 58
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, SUM(v.Spending) as Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.SubCategory in (${top10:sqlstring})\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n    group by v.Month\n)\nselect DATEADD(day, 1 - DAY(Month), Month) as time,\n       Spending,\n       AVG(Spending) over () as [Monthly average]\nfrom s\norder by time"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 1,
-            "axisSoftMin": 0
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spending"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Monthly average"
-            },
-            "properties": [
-              {
-                "id": "custom.drawStyle",
-                "value": "line"
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    4
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              },
-              {
-                "id": "custom.lineWidth",
-                "value": 2
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "orange"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "showLegend": false,
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "Each chart has its own scale. Bars: spending that month. Dashed line: the monthly average this year."
-    },
-    {
-      "id": 1,
-      "type": "table",
-      "title": "Top 10 subcategories this year, month by month",
-      "description": "The 10 subcategories with the most spending this year, within the Category filter. Monthly average counts months with no spending as \u00a30. Not affected by the Month filter.",
-      "gridPos": {
-        "h": 11,
-        "w": 24,
-        "x": 0,
-        "y": 72
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, v.SubCategory, v.Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n),\ntop10 as (select top 10 SubCategory from s group by SubCategory order by SUM(Spending) desc)\nselect s.SubCategory,\n       SUM(case when MONTH(s.Month) = 1 then s.Spending end) as [Jan],\n       SUM(case when MONTH(s.Month) = 2 then s.Spending end) as [Feb],\n       SUM(case when MONTH(s.Month) = 3 then s.Spending end) as [Mar],\n       SUM(case when MONTH(s.Month) = 4 then s.Spending end) as [Apr],\n       SUM(case when MONTH(s.Month) = 5 then s.Spending end) as [May],\n       SUM(case when MONTH(s.Month) = 6 then s.Spending end) as [Jun],\n       SUM(case when MONTH(s.Month) = 7 then s.Spending end) as [Jul],\n       SUM(case when MONTH(s.Month) = 8 then s.Spending end) as [Aug],\n       SUM(case when MONTH(s.Month) = 9 then s.Spending end) as [Sep],\n       SUM(case when MONTH(s.Month) = 10 then s.Spending end) as [Oct],\n       SUM(case when MONTH(s.Month) = 11 then s.Spending end) as [Nov],\n       SUM(case when MONTH(s.Month) = 12 then s.Spending end) as [Dec],\n       AVG(s.Spending) as [Monthly average],\n       SUM(s.Spending) as [Year to date]\nfrom s\nwhere s.SubCategory in (select SubCategory from top10)\ngroup by s.SubCategory\norder by [Year to date] desc"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "noValue": ""
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "SubCategory"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 260
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      }
-    },
-    {
-      "id": 2,
-      "type": "table",
-      "title": "Every subcategory: $month against the monthly average before it",
-      "gridPos": {
-        "h": 12,
-        "w": 24,
-        "x": 0,
-        "y": 83
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "select SubCategory,\n       Category,\n       SUM(case when Month = '$month' then Spending end)  as [Selected month],\n       AVG(case when Month < '$month' then Spending end)  as [Monthly average before it],\n       SUM(case when Month = '$month' then Spending end)\n         - AVG(case when Month < '$month' then Spending end) as [Above (+) or below (-) average]\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\n  and Month <= '$month'\ngroup by Category, SubCategory\nhaving SUM(case when Month = '$month' then Spending end) > 0\n    or AVG(case when Month < '$month' then Spending end) > 0\norder by [Selected month] desc"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Above (+) or below (-) average"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Inside $drill \u00b7 ${month:text}",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
                     {
-                      "color": "green",
-                      "value": null
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-14"
+                        }
+                      }
                     },
                     {
-                      "color": "red",
-                      "value": 0.01
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 10,
+                        "width": 24,
+                        "height": 7,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-15"
+                        },
+                        "repeat": {
+                          "mode": "variable",
+                          "value": "drill_subs",
+                          "direction": "h",
+                          "maxPerRow": 4
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "variables": [
+                {
+                  "kind": "QueryVariable",
+                  "spec": {
+                    "name": "drill",
+                    "current": {
+                      "text": "",
+                      "value": ""
+                    },
+                    "label": "Category to open",
+                    "hide": "dontHide",
+                    "refresh": "onDashboardLoad",
+                    "skipUrlSync": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "__legacyStringValue": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a) select v.Category from dbo.recent_daily_expenditure_by_sub_category v cross join m where ISNULL(v.Category, '') <> '' and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category) and v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor group by v.Category order by SUM(v.Outgoings) desc"
+                      }
+                    },
+                    "regex": "",
+                    "sort": "disabled",
+                    "definition": "categories in Category, largest in the picked month first",
+                    "options": [],
+                    "multi": false,
+                    "includeAll": false,
+                    "allowCustomValue": true
+                  }
+                },
+                {
+                  "kind": "QueryVariable",
+                  "spec": {
+                    "name": "drill_subs",
+                    "current": {
+                      "text": [
+                        "All"
+                      ],
+                      "value": [
+                        "$__all"
+                      ]
+                    },
+                    "hide": "hideVariable",
+                    "refresh": "onDashboardLoad",
+                    "skipUrlSync": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "__legacyStringValue": "select v.SubCategory from dbo.recent_daily_expenditure_by_sub_category v where v.Category = ${drill:sqlstring} and v.SubCategory is not null group by v.SubCategory having SUM(v.Outgoings) > 0 order by SUM(v.Outgoings) desc"
+                      }
+                    },
+                    "regex": "",
+                    "sort": "disabled",
+                    "definition": "subcategories of the open category, largest first",
+                    "options": [],
+                    "multi": true,
+                    "includeAll": true,
+                    "allowCustomValue": true
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Every subcategory \u00b7 ${month:text} \u00b7 ${cat_label}",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 12,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-2"
+                        }
+                      }
                     }
                   ]
                 }
               }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "showHeader": true,
-        "sortBy": [
+            }
+          },
           {
-            "displayName": "Above (+) or below (-) average",
-            "desc": true
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "This year \u00b7 ${cat_label}",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-12"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 10,
+                        "width": 24,
+                        "height": 11,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-3"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 21,
+                        "width": 24,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-4"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 31,
+                        "width": 24,
+                        "height": 11,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-1"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 42,
+                        "width": 24,
+                        "height": 7,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-5"
+                        },
+                        "repeat": {
+                          "mode": "variable",
+                          "value": "top10",
+                          "direction": "h",
+                          "maxPerRow": 5
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           }
         ]
       }
     },
-    {
-      "id": 3,
-      "type": "timeseries",
-      "title": "Monthly spending by category",
-      "gridPos": {
-        "h": 11,
-        "w": 24,
-        "x": 0,
-        "y": 95
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "select DATEADD(day, 1 - DAY(Month), Month) as time,\n       Category,\n       SUM(Spending) as Spending\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\ngroup by Month, Category\norder by time"
-        }
+    "links": [
+      {
+        "title": "House and Mortgage",
+        "type": "link",
+        "icon": "dashboard",
+        "tooltip": "",
+        "url": "/d/house-and-mortgage/house-and-mortgage",
+        "tags": [],
+        "asDropdown": false,
+        "targetBlank": false,
+        "includeVars": false,
+        "keepTime": false
+      }
+    ],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "mint",
+      "household"
+    ],
+    "timeSettings": {
+      "timezone": "browser",
+      "from": "now/y",
+      "to": "now/y",
+      "autoRefresh": "",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "1d"
       ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "barAlignment": 0,
-            "fillOpacity": 80,
-            "lineWidth": 1,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
+      "hideTimepicker": true,
+      "fiscalYearStartMonth": 0
+    },
+    "title": "Household spending",
+    "variables": [
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "name": "moved_out",
+          "query": "House,Mortgage",
+          "current": {
+            "text": [
+              "House",
+              "Mortgage"
+            ],
+            "value": [
+              "House",
+              "Mortgage"
+            ]
           },
-          "displayName": "${__field.labels.Category}"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "mean",
-            "sum"
+          "options": [
+            {
+              "selected": true,
+              "text": "House",
+              "value": "House"
+            },
+            {
+              "selected": true,
+              "text": "Mortgage",
+              "value": "Mortgage"
+            }
           ],
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "multi": true,
+          "includeAll": false,
+          "hide": "hideVariable",
+          "skipUrlSync": false,
+          "description": "Categories shown on the House and Mortgage dashboard instead of this one.",
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "category",
+          "current": {
+            "text": [
+              "All"
+            ],
+            "value": [
+              "$__all"
+            ]
+          },
+          "label": "Category",
+          "hide": "dontHide",
+          "refresh": "onDashboardLoad",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "mssql",
+            "version": "v0",
+            "datasource": {
+              "name": "mint-sql-server"
+            },
+            "spec": {
+              "__legacyStringValue": "select distinct case when Category = '' then 'Uncategorised' else Category end as __text, Category as __value from dbo.recent_daily_expenditure_by_sub_category where Category is not null and ISNULL(Category, '') not in ($moved_out) order by __text"
+            }
+          },
+          "regex": "",
+          "sort": "alphabeticalAsc",
+          "definition": "select distinct Category from dbo.recent_daily_expenditure_by_sub_category where Category is not null and ISNULL(Category, '') not in ($moved_out) order by Category",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "cat_label",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "refresh": "onDashboardLoad",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "mssql",
+            "version": "v0",
+            "datasource": {
+              "name": "mint-sql-server"
+            },
+            "spec": {
+              "__legacyStringValue": "with s as (select distinct v.Category from dbo.recent_daily_expenditure_by_sub_category v where v.Category in ($category) and ISNULL(v.Category, '') not in ($moved_out)),\nt as (select count(distinct v.Category) as N from dbo.recent_daily_expenditure_by_sub_category v where v.Category is not null and ISNULL(v.Category, '') not in ($moved_out))\nselect case when (select count(*) from s) >= (select N from t) then 'All categories'\n            when (select count(*) from s) > 3 then CAST((select count(*) from s) as varchar(3)) + ' categories'\n            else (select STRING_AGG(case when s.Category = '' then 'Uncategorised' else s.Category end, ' + ') within group (order by s.Category) from s) end"
+            }
+          },
+          "regex": "",
+          "sort": "disabled",
+          "definition": "the Category selection as a title label",
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "month",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "label": "Month",
+          "hide": "dontHide",
+          "refresh": "onDashboardLoad",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "mssql",
+            "version": "v0",
+            "datasource": {
+              "name": "mint-sql-server"
+            },
+            "spec": {
+              "__legacyStringValue": "select distinct FORMAT(Month, 'MMMM yyyy') as __text, CONVERT(char(10), Month, 23) as __value from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0 order by __value desc"
+            }
+          },
+          "regex": "",
+          "sort": "disabled",
+          "definition": "months this year with spending, newest first",
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "top10",
+          "current": {
+            "text": [
+              "All"
+            ],
+            "value": [
+              "$__all"
+            ]
+          },
+          "label": "Top 10 subcategories",
+          "hide": "hideVariable",
+          "refresh": "onTimeRangeChanged",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "mssql",
+            "version": "v0",
+            "datasource": {
+              "name": "mint-sql-server"
+            },
+            "spec": {
+              "__legacyStringValue": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0) select top 10 v.SubCategory from dbo.current_yearly_monthly_spending_by_sub_category v cross join last where v.Month <= last.LastMonth and v.Category in ($category) and ISNULL(v.Category, '') not in ($moved_out) group by v.SubCategory order by SUM(v.Spending) desc"
+            }
+          },
+          "regex": "",
+          "sort": "disabled",
+          "definition": "top 10 subcategories this year",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "name": "moved_out",
+          "query": "House,Mortgage",
+          "current": {
+            "text": [
+              "House",
+              "Mortgage"
+            ],
+            "value": [
+              "House",
+              "Mortgage"
+            ]
+          },
+          "options": [
+            {
+              "selected": true,
+              "text": "House",
+              "value": "House"
+            },
+            {
+              "selected": true,
+              "text": "Mortgage",
+              "value": "Mortgage"
+            }
+          ],
+          "multi": true,
+          "includeAll": false,
+          "hide": "hideVariable",
+          "skipUrlSync": false,
+          "description": "Categories shown on the House and Mortgage dashboard instead of this one.",
+          "allowCustomValue": true
         }
       }
-    },
-    {
-      "id": 4,
-      "type": "timeseries",
-      "title": "Monthly cash flow: income and spending",
-      "description": "All categories except House and Mortgage, which are on their own dashboard. Not affected by the filters. Income (green) and spending (red) are drawn over each other, so the overlap shows as a mixed colour: the lower of the two.",
-      "gridPos": {
-        "h": 10,
-        "w": 24,
-        "x": 0,
-        "y": 106
-      },
-      "datasource": {
-        "type": "mssql",
-        "uid": "mint-sql-server"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "mssql",
-            "uid": "mint-sql-server"
-          },
-          "format": "time_series",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "select DATEADD(day, 1 - DAY(EOMONTH(ImportTransactionDate)), EOMONTH(ImportTransactionDate)) as time,\n       SUM(Incomings) as Income,\n       SUM(case when ISNULL(Category, '') not in ($moved_out) then Outgoings else 0 end) as Spending\nfrom dbo.current_yearly_expenditure_split_by_sub_category_filtered\ngroup by EOMONTH(ImportTransactionDate)\norder by time"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyGBP",
-          "decimals": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "lineWidth": 1
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Income"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "green"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Spending"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi"
+    ],
+    "preferences": {
+      "layout": {
+        "kind": "GridLayout",
+        "spec": {
+          "items": []
         }
       }
     }
-  ],
-  "links": [
-    {
-      "title": "House and Mortgage",
-      "type": "link",
-      "url": "/d/house-and-mortgage/house-and-mortgage",
-      "icon": "dashboard"
-    }
-  ]
+  }
 }
