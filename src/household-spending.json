@@ -128,7 +128,7 @@
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)) as Cum\n        from grid g)\nselect FORMAT(m.MonthStart, 'MMMM yyyy') + ', day ' + CAST(m.AnchorDay as varchar(2)) as [Month],\n       MAX(case when c.k = 0 then c.Cum end)             as [Spent so far],\n       AVG(case when c.k between 1 and 3 then c.Cum end) as [Usual by this day],\n       MAX(case when c.k = 12 then c.Cum end)            as [Same day last year]\nfrom cum c cross join m\nwhere c.Day = m.AnchorDay\ngroup by m.MonthStart, m.AnchorDay"
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)) as Cum\n        from grid g)\nselect N'1\u2013' + CAST(m.AnchorDay as varchar(2)) + ' ' + FORMAT(m.MonthStart, 'MMM yyyy') as [Period],\n       MAX(case when c.k = 0 then c.Cum end)             as [Spent],\n       AVG(case when c.k between 1 and 3 then c.Cum end) as [Usual by this day],\n       MAX(case when c.k = 12 then c.Cum end)            as [Same day last year]\nfrom cum c cross join m\nwhere c.Day = m.AnchorDay\ngroup by m.MonthStart, m.AnchorDay"
                       }
                     },
                     "refId": "A",
@@ -155,7 +155,7 @@
                     "lastNotNull"
                   ],
                   "fields": "/.*/",
-                  "values": true
+                  "values": false
                 },
                 "textMode": "value_and_name",
                 "wideLayout": true
@@ -169,7 +169,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Spent so far"
+                      "options": "Spent"
                     },
                     "properties": [
                       {
@@ -216,7 +216,7 @@
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)) as Cum\n        from grid g)\nselect c.Day,\n       MAX(case when c.k = 0 and c.Day <= m.AnchorDay then c.Cum end) as [This month so far],\n       AVG(case when c.k between 1 and 3 then c.Cum end)               as [Usual (last 3 months)],\n       MAX(case when c.k = 12 then c.Cum end)                          as [Same month last year]\nfrom cum c cross join m\ngroup by c.Day\norder by c.Day"
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart,\n             DAY(a.Anchor) as AnchorDay,\n             DAY(EOMONTH(a.Anchor)) as DaysInMonth\n      from a),\nn as (select t.i * 10 + u.i + 1 as Day\n      from (values (0), (1), (2), (3)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nk as (select x.k from (values (0), (1), (2), (3), (12)) x(k)),\ngrid as (select k.k, n.Day, DATEADD(month, -k.k, m.MonthStart) as Ms\n         from k cross join n cross join m\n         where n.Day <= m.DaysInMonth),\ncum as (select g.k, g.Day,\n               (select ISNULL(SUM(v.Outgoings), 0) from dbo.recent_daily_expenditure_by_sub_category v\n                where v.TransactionDate >= g.Ms\n                  and v.TransactionDate <= case when DATEADD(day, g.Day - 1, g.Ms) > EOMONTH(g.Ms) then EOMONTH(g.Ms)\n                                                else DATEADD(day, g.Day - 1, g.Ms) end\n                  and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)) as Cum\n        from grid g)\nselect c.Day,\n       MAX(case when c.k = 0 and c.Day <= m.AnchorDay then c.Cum end) as [Spent],\n       AVG(case when c.k between 1 and 3 then c.Cum end)               as [Usual (last 3 months)],\n       MAX(case when c.k = 12 then c.Cum end)                          as [Same month last year]\nfrom cum c cross join m\ngroup by c.Day\norder by c.Day"
                       }
                     },
                     "refId": "A",
@@ -260,7 +260,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "This month so far"
+                      "options": "Spent"
                     },
                     "properties": [
                       {
@@ -321,6 +321,26 @@
                       {
                         "id": "custom.lineWidth",
                         "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Day"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.axisLabel",
+                        "value": "Day of the month"
                       }
                     ]
                   }
@@ -520,7 +540,7 @@
         "spec": {
           "id": 13,
           "title": "${month:text} by category, against usual \u00b7 ${cat_label} (click a category to open it below)",
-          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Last 24 months: monthly spending since January last year.",
+          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Monthly trend: spending each month from January last year to the picked month.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -540,7 +560,7 @@
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.Category,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [This month so far],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.Category is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)\ngroup by v.Category\nhaving SUM(v.Outgoings) > 0\norder by [This month so far] desc"
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.Category,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [Spent],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.Category is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category in ($category)\ngroup by v.Category\nhaving SUM(v.Outgoings) > 0\norder by [Spent] desc"
                       }
                     },
                     "refId": "A",
@@ -597,12 +617,12 @@
                         "Category": 0,
                         "Last 3 months average": 4,
                         "Same days last year": 5,
-                        "This month so far": 1,
+                        "Spent": 1,
                         "Trend #B": 6,
                         "Usual by this day": 2
                       },
                       "renameByName": {
-                        "Trend #B": "Last 24 months"
+                        "Trend #B": "Monthly trend"
                       }
                     }
                   }
@@ -622,7 +642,7 @@
                 "sortBy": [
                   {
                     "desc": true,
-                    "displayName": "This month so far"
+                    "displayName": "Spent"
                   }
                 ]
               },
@@ -664,7 +684,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Last 24 months"
+                      "options": "Monthly trend"
                     },
                     "properties": [
                       {
@@ -719,7 +739,7 @@
         "spec": {
           "id": 14,
           "title": "$drill: subcategories in ${month:text} against usual",
-          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Last 24 months: monthly spending since January last year.",
+          "description": "The month is the one picked in Month. If that month is still running, it runs to the latest imported day. Usual by this day: average of the three months before, up to the same day. Against usual: red when above. Same days last year: the same month last year, up to the same day. Monthly trend: spending each month from January last year to the picked month.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -739,7 +759,7 @@
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.SubCategory,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [This month so far],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}\ngroup by v.SubCategory\nhaving SUM(v.Outgoings) > 0\norder by [This month so far] desc"
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a)\nselect v.SubCategory,\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0) as [Spent],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Usual by this day],\n       ISNULL(SUM(case when v.TransactionDate >= m.MonthStart and v.TransactionDate <= m.Anchor then v.Outgoings end), 0)\n         - ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                            and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) / 3.0 as [Against usual],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -3, m.MonthStart) and v.TransactionDate < m.MonthStart\n                        then v.Outgoings end), 0) / 3.0 as [Last 3 months average],\n       ISNULL(SUM(case when v.TransactionDate >= DATEADD(month, -12, m.MonthStart) and v.TransactionDate < DATEADD(month, -11, m.MonthStart)\n                        and DAY(v.TransactionDate) <= m.AnchorDay then v.Outgoings end), 0) as [Same days last year]\nfrom dbo.recent_daily_expenditure_by_sub_category v cross join m\nwhere v.SubCategory is not null and ISNULL(v.Category, '') not in ($moved_out) and v.Category = ${drill:sqlstring}\ngroup by v.SubCategory\nhaving SUM(v.Outgoings) > 0\norder by [Spent] desc"
                       }
                     },
                     "refId": "A",
@@ -796,12 +816,12 @@
                         "Last 3 months average": 4,
                         "Same days last year": 5,
                         "SubCategory": 0,
-                        "This month so far": 1,
+                        "Spent": 1,
                         "Trend #B": 6,
                         "Usual by this day": 2
                       },
                       "renameByName": {
-                        "Trend #B": "Last 24 months"
+                        "Trend #B": "Monthly trend"
                       }
                     }
                   }
@@ -821,7 +841,7 @@
                 "sortBy": [
                   {
                     "desc": true,
-                    "displayName": "This month so far"
+                    "displayName": "Spent"
                   }
                 ]
               },
@@ -863,7 +883,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Last 24 months"
+                      "options": "Monthly trend"
                     },
                     "properties": [
                       {
@@ -909,7 +929,7 @@
         "spec": {
           "id": 15,
           "title": "$drill_subs",
-          "description": "Monthly spending since January last year (bars) and the 3-month average (dashed). Each chart has its own scale.",
+          "description": "Monthly spending since January last year (bars) and the monthly average over those months (dashed). Each chart has its own scale.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -929,15 +949,58 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v\n      where v.Category = ${drill:sqlstring} and ISNULL(v.Category, '') not in ($moved_out) and v.SubCategory in (${drill_subs:sqlstring})\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1)),\nf as (select mo.Ms, ISNULL(s.Spending, 0) as Spending from months mo left join s on s.Ms = mo.Ms)\nselect CAST(f.Ms as datetime) as time,\n       f.Spending,\n       AVG(f.Spending) over (order by f.Ms rows between 2 preceding and current row) as [3-month average]\nfrom f\norder by time"
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v\n      where v.Category = ${drill:sqlstring} and ISNULL(v.Category, '') not in ($moved_out) and v.SubCategory in (${drill_subs:sqlstring})\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1)),\nf as (select mo.Ms, ISNULL(s.Spending, 0) as Spending from months mo left join s on s.Ms = mo.Ms)\nselect CAST(f.Ms as datetime) as time,\n       f.Spending\nfrom f\norder by time"
                       }
                     },
                     "refId": "A",
                     "hidden": false
                   }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with l as (select MAX(x.TransactionDate) as Latest from dbo.recent_daily_expenditure_by_sub_category x where x.Outgoings > 0),\na as (select case when EOMONTH(CAST('$month' as date)) < l.Latest then EOMONTH(CAST('$month' as date)) else l.Latest end as Anchor from l),\nm as (select a.Anchor, DATEFROMPARTS(YEAR(a.Anchor), MONTH(a.Anchor), 1) as MonthStart, DAY(a.Anchor) as AnchorDay from a),\nn as (select t.i * 10 + u.i as N from (values (0), (1), (2)) t(i) cross join (values (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) u(i)),\nmonths as (select DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) as Ms from n cross join m\n           where DATEADD(month, n.N, DATEFROMPARTS(YEAR(m.Anchor) - 1, 1, 1)) <= m.MonthStart),\ns as (select DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1) as Ms, SUM(v.Outgoings) as Spending\n      from dbo.recent_daily_expenditure_by_sub_category v\n      where v.Category = ${drill:sqlstring} and ISNULL(v.Category, '') not in ($moved_out) and v.SubCategory in (${drill_subs:sqlstring})\n      group by DATEFROMPARTS(YEAR(v.TransactionDate), MONTH(v.TransactionDate), 1)),\nf as (select mo.Ms, ISNULL(s.Spending, 0) as Spending from months mo left join s on s.Ms = mo.Ms)\nselect AVG(f.Spending) as [Monthly average] from f"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "configFromData",
+                  "spec": {
+                    "options": {
+                      "configRefId": "B",
+                      "mappings": [
+                        {
+                          "fieldName": "Monthly average",
+                          "handlerKey": "threshold1",
+                          "reducerId": "lastNotNull",
+                          "handlerArguments": {
+                            "threshold": {
+                              "color": "#8e8e8e"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
               "queryOptions": {
                 "timeFrom": "2y",
                 "hideTimeOverride": true
@@ -946,18 +1009,26 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "barchart",
             "version": "",
             "spec": {
               "options": {
                 "legend": {
+                  "showLegend": false,
                   "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": false
+                  "placement": "bottom"
                 },
                 "tooltip": {
                   "mode": "multi"
-                }
+                },
+                "xField": "Time",
+                "stacking": "none",
+                "showValue": "never",
+                "orientation": "vertical",
+                "xTickLabelRotation": 0,
+                "xTickLabelSpacing": 80,
+                "barWidth": 0.8,
+                "groupWidth": 0.7
               },
               "fieldConfig": {
                 "defaults": {
@@ -965,10 +1036,23 @@
                   "decimals": 0,
                   "min": 0,
                   "custom": {
-                    "barAlignment": 1,
-                    "drawStyle": "bars",
                     "fillOpacity": 80,
-                    "lineWidth": 1
+                    "lineWidth": 1,
+                    "thresholdsStyle": {
+                      "mode": "dashed"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "transparent"
+                      },
+                      {
+                        "color": "#8e8e8e",
+                        "value": 0
+                      }
+                    ]
                   }
                 },
                 "overrides": [
@@ -989,38 +1073,13 @@
                   },
                   {
                     "matcher": {
-                      "id": "byName",
-                      "options": "3-month average"
+                      "id": "byType",
+                      "options": "time"
                     },
                     "properties": [
                       {
-                        "id": "custom.drawStyle",
-                        "value": "line"
-                      },
-                      {
-                        "id": "custom.lineStyle",
-                        "value": {
-                          "dash": [
-                            6,
-                            4
-                          ],
-                          "fill": "dash"
-                        }
-                      },
-                      {
-                        "id": "custom.fillOpacity",
-                        "value": 0
-                      },
-                      {
-                        "id": "custom.lineWidth",
-                        "value": 2
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "#8e8e8e",
-                          "mode": "fixed"
-                        }
+                        "id": "unit",
+                        "value": "time:MMM YYYY"
                       }
                     ]
                   }
@@ -1054,7 +1113,7 @@
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "select SubCategory,\n       Category,\n       SUM(case when Month = '$month' then Spending end)  as [Selected month],\n       AVG(case when Month < '$month' then Spending end)  as [Monthly average before it],\n       SUM(case when Month = '$month' then Spending end)\n         - AVG(case when Month < '$month' then Spending end) as [Above (+) or below (-) average]\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\n  and Month <= '$month'\ngroup by Category, SubCategory\nhaving SUM(case when Month = '$month' then Spending end) > 0\n    or AVG(case when Month < '$month' then Spending end) > 0\norder by [Selected month] desc"
+                        "rawSql": "select SubCategory,\n       Category,\n       SUM(case when Month = '$month' then Spending end)  as [Spent],\n       AVG(case when Month < '$month' then Spending end)  as [Monthly average before it],\n       SUM(case when Month = '$month' then Spending end)\n         - AVG(case when Month < '$month' then Spending end) as [Above (+) or below (-) average]\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\n  and Month <= '$month'\ngroup by Category, SubCategory\nhaving SUM(case when Month = '$month' then Spending end) > 0\n    or AVG(case when Month < '$month' then Spending end) > 0\norder by [Spent] desc"
                       }
                     },
                     "refId": "A",
@@ -1145,7 +1204,7 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "select DATEADD(day, 1 - DAY(Month), Month) as time,\n       Category,\n       SUM(Spending) as Spending\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\ngroup by Month, Category\norder by time"
+                        "rawSql": "select DATEADD(day, 1 - DAY(Month), Month) as time,\n       ISNULL(NULLIF(Category, ''), 'Uncategorised') as Category,\n       SUM(Spending) as Spending\nfrom dbo.current_yearly_monthly_spending_by_sub_category\nwhere Category in ($category)\n  and ISNULL(Category, '') not in ($moved_out)\ngroup by Month, ISNULL(NULLIF(Category, ''), 'Uncategorised')\norder by time"
                       }
                     },
                     "refId": "A",
@@ -1153,13 +1212,23 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "joinByField",
+                  "spec": {
+                    "options": {
+                      "mode": "outer"
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "barchart",
             "version": "",
             "spec": {
               "options": {
@@ -1173,9 +1242,16 @@
                   "showLegend": true
                 },
                 "tooltip": {
-                  "mode": "multi",
-                  "sort": "desc"
-                }
+                  "mode": "multi"
+                },
+                "xField": "Time",
+                "stacking": "normal",
+                "showValue": "never",
+                "orientation": "vertical",
+                "xTickLabelRotation": 0,
+                "xTickLabelSpacing": 0,
+                "barWidth": 0.8,
+                "groupWidth": 0.7
               },
               "fieldConfig": {
                 "defaults": {
@@ -1183,17 +1259,24 @@
                   "unit": "currencyGBP",
                   "decimals": 0,
                   "custom": {
-                    "barAlignment": 0,
-                    "drawStyle": "bars",
                     "fillOpacity": 80,
-                    "lineWidth": 1,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "normal"
-                    }
+                    "lineWidth": 1
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byType",
+                      "options": "time"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "time:MMM YYYY"
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -1204,7 +1287,7 @@
         "spec": {
           "id": 4,
           "title": "Monthly cash flow \u00b7 spending: ${cat_label}, income: all",
-          "description": "All categories except House and Mortgage, which are on their own dashboard. Category filters spending, not income. Not affected by Month. Income (green) and spending (red) are drawn over each other, so the overlap shows as a mixed colour: the lower of the two.",
+          "description": "All categories except House and Mortgage, which are on their own dashboard. Category filters spending, not income. Not affected by Month. Income (green) and spending (red) side by side.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1238,25 +1321,32 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "barchart",
             "version": "",
             "spec": {
               "options": {
                 "legend": {
+                  "showLegend": true,
                   "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": true
+                  "placement": "bottom"
                 },
                 "tooltip": {
                   "mode": "multi"
-                }
+                },
+                "xField": "Time",
+                "stacking": "none",
+                "showValue": "never",
+                "orientation": "vertical",
+                "xTickLabelRotation": 0,
+                "xTickLabelSpacing": 0,
+                "barWidth": 0.8,
+                "groupWidth": 0.7
               },
               "fieldConfig": {
                 "defaults": {
                   "unit": "currencyGBP",
                   "decimals": 0,
                   "custom": {
-                    "drawStyle": "bars",
                     "fillOpacity": 80,
                     "lineWidth": 1
                   }
@@ -1291,6 +1381,18 @@
                         }
                       }
                     ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byType",
+                      "options": "time"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "time:MMM YYYY"
+                      }
+                    ]
                   }
                 ]
               }
@@ -1323,32 +1425,83 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, SUM(v.Spending) as Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.SubCategory in (${top10:sqlstring})\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n    group by v.Month\n)\nselect DATEADD(day, 1 - DAY(Month), Month) as time,\n       Spending,\n       AVG(Spending) over () as [Monthly average]\nfrom s\norder by time"
+                        "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, SUM(v.Spending) as Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.SubCategory in (${top10:sqlstring})\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n    group by v.Month\n)\nselect DATEADD(day, 1 - DAY(Month), Month) as time,\n       Spending\nfrom s\norder by time"
                       }
                     },
                     "refId": "A",
                     "hidden": false
                   }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mssql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "mint-sql-server"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "format": "table",
+                        "rawQuery": true,
+                        "rawSql": "with last as (select MAX(Month) as LastMonth from dbo.current_yearly_monthly_spending_by_sub_category where Spending > 0),\ns as (\n    select v.Month, SUM(v.Spending) as Spending\n    from dbo.current_yearly_monthly_spending_by_sub_category v cross join last\n    where v.Month <= last.LastMonth\n      and v.SubCategory in (${top10:sqlstring})\n      and v.Category in ($category)\n      and ISNULL(v.Category, '') not in ($moved_out)\n    group by v.Month\n)\nselect AVG(Spending) as [Monthly average] from s"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "configFromData",
+                  "spec": {
+                    "options": {
+                      "configRefId": "B",
+                      "mappings": [
+                        {
+                          "fieldName": "Monthly average",
+                          "handlerKey": "threshold1",
+                          "reducerId": "lastNotNull",
+                          "handlerArguments": {
+                            "threshold": {
+                              "color": "orange"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "barchart",
             "version": "",
             "spec": {
               "options": {
                 "legend": {
+                  "showLegend": false,
                   "displayMode": "list",
-                  "placement": "bottom",
-                  "showLegend": false
+                  "placement": "bottom"
                 },
                 "tooltip": {
                   "mode": "multi"
-                }
+                },
+                "xField": "Time",
+                "stacking": "none",
+                "showValue": "never",
+                "orientation": "vertical",
+                "xTickLabelRotation": 0,
+                "xTickLabelSpacing": 40,
+                "barWidth": 0.8,
+                "groupWidth": 0.7
               },
               "fieldConfig": {
                 "defaults": {
@@ -1356,10 +1509,23 @@
                   "decimals": 0,
                   "min": 0,
                   "custom": {
-                    "axisSoftMin": 0,
-                    "drawStyle": "bars",
                     "fillOpacity": 80,
-                    "lineWidth": 1
+                    "lineWidth": 1,
+                    "thresholdsStyle": {
+                      "mode": "dashed"
+                    }
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "transparent"
+                      },
+                      {
+                        "color": "orange",
+                        "value": 0
+                      }
+                    ]
                   }
                 },
                 "overrides": [
@@ -1380,38 +1546,13 @@
                   },
                   {
                     "matcher": {
-                      "id": "byName",
-                      "options": "Monthly average"
+                      "id": "byType",
+                      "options": "time"
                     },
                     "properties": [
                       {
-                        "id": "custom.drawStyle",
-                        "value": "line"
-                      },
-                      {
-                        "id": "custom.lineStyle",
-                        "value": {
-                          "dash": [
-                            6,
-                            4
-                          ],
-                          "fill": "dash"
-                        }
-                      },
-                      {
-                        "id": "custom.fillOpacity",
-                        "value": 0
-                      },
-                      {
-                        "id": "custom.lineWidth",
-                        "value": 2
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "orange",
-                          "mode": "fixed"
-                        }
+                        "id": "unit",
+                        "value": "time:MMM"
                       }
                     ]
                   }
