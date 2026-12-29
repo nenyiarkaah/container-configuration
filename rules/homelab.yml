@@ -94,6 +94,52 @@ groups:
         annotations:
           summary: 'LXC {{ $labels.name }} ({{ $labels.id }}) root disk is {{ $value | humanizePercentage }} full'
 
+  # Proxmox guests and the node's NFS mounts. check-proxmox-mounts.sh (server-scripts,
+  # every 5 minutes) remounts dropped shares and reboots or starts the LXCs that bind
+  # them, so these fire only when that repair did not work.
+  - name: proxmox
+    rules:
+      # Would have caught lidarr (105) failing to start after cordelia's 2026-11-30
+      # reboot: Rosalind refused its share at boot and it stayed down four weeks
+      - alert: ProxmoxGuestDown
+        expr: >-
+          (pve_up{id=~"(lxc|qemu)/.*"} == 0 and on(id) pve_onboot_status == 1)
+          * on(id) group_left(name) pve_guest_info
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.name }} ({{ $labels.id }}) is set to start at boot but has not been running for 15 minutes'
+          description: 'On cordelia: pct start <ctid> and read the error. A missing bind source means its NFS share is down (journalctl -u proxmox-mount-check). To keep a guest stopped on purpose, set onboot to 0.'
+
+      # Would have caught radarr (102) running for four weeks against an empty
+      # /mnt/nfs/movies after Rosalind refused the share at the 2026-11-30 boot
+      - alert: ProxmoxNfsMountDown
+        expr: proxmox_nfs_mount_healthy == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.mount_point }} ({{ $labels.device }}) on {{ $labels.host }} is down and remounting it failed'
+          description: 'journalctl -u proxmox-mount-check on {{ $labels.host }}. "access denied by server" means the NFS server refused the client (export list, or it could not resolve the client name).'
+
+      - alert: ProxmoxMountCheckMissed
+        expr: time() - proxmox_mount_check_last_run_timestamp_seconds > 30 * 60
+        labels:
+          severity: warning
+        annotations:
+          summary: 'check-proxmox-mounts.sh on {{ $labels.host }} has not completed for over 30 minutes'
+          description: 'systemctl status proxmox-mount-check.timer proxmox-mount-check.service on the host.'
+
+      # Fires for 15 minutes after each automatic repair, then resolves on its own
+      - alert: ProxmoxAutoRemediation
+        expr: time() - proxmox_mount_check_last_remediation_timestamp_seconds < 15 * 60
+        labels:
+          severity: info
+        annotations:
+          summary: 'check-proxmox-mounts.sh on {{ $labels.host }} did {{ $labels.action }} {{ $labels.target }}'
+          description: 'Fixed automatically; no action needed unless it repeats. journalctl -u proxmox-mount-check on the host.'
+
   # Rosalind (Synology) via the snmp job. Synology status values: 1 is normal.
   - name: rosalind
     rules:

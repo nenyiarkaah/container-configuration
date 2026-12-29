@@ -39,6 +39,9 @@ scrape_configs:
         labels: {host: juliet}
       - targets: ['10.140.50.140:9100']
         labels: {host: miranda}
+      # Proxmox node; its textfile collector carries check-proxmox-mounts.sh results
+      - targets: ['10.140.50.20:9100']
+        labels: {host: cordelia}
     # ariel, belinda, desdemona, portia, perdita and ophelia sit on a second network
     # this Prometheus cannot reach; they need their own scrape path (Homelab Plan).
 
